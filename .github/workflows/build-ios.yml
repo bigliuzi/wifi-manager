@@ -1,0 +1,33 @@
+name: Build iOS IPA (unsigned)
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: unzip -o wifi-manager-app.zip
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: wifi-manager-app
+        run: xcodegen generate
+      - name: Build unsigned
+        working-directory: wifi-manager-app
+        run: |
+          xcodebuild -project WiFiManager.xcodeproj -scheme WiFiManager -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package IPA
+        working-directory: wifi-manager-app
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/WiFiManager.app Payload/
+          zip -r WiFiManager-unsigned.ipa Payload
+          ls -lh WiFiManager-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WiFiManager-unsigned-ipa
+          path: wifi-manager-app/WiFiManager-unsigned.ipa
+          retention-days: 30
